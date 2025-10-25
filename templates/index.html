@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asteroid Hazard Classification System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .input-section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .result-section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .result-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .prediction-text {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .hazardous {
+            color: #e74c3c;
+        }
+
+        .non-hazardous {
+            color: #27ae60;
+        }
+
+        .confidence-bar {
+            background: #ecf0f1;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .confidence-hazardous {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+        }
+
+        .confidence-non-hazardous {
+            background: linear-gradient(90deg, #27ae60, #229954);
+        }
+
+        .probability-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .probability-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .probability-item h4 {
+            margin-bottom: 8px;
+            color: #495057;
+        }
+
+        .probability-value {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info-section {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .info-section h3 {
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+
+        .info-section p {
+            color: #424242;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .probability-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛰️ Asteroid Hazard Classification</h1>
+            <p>Predict the potential threat level of asteroids using machine learning</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h2>Enter Asteroid Data</h2>
+                <form id="predictionForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="relative_velocity_km_hr">Relative Velocity (km/hr)</label>
+                            <input type="number" id="relative_velocity_km_hr" name="Relative Velocity km per hr" 
+                                   placeholder="e.g., 25000" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="miss_distance_au">Miss Distance (AU)</label>
+                            <input type="number" id="miss_distance_au" name="Miss Dist.(Astronomical)" 
+                                   placeholder="e.g., 0.05" step="0.0001">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="semi_major_axis">Semi-Major Axis (AU)</label>
+                            <input type="number" id="semi_major_axis" name="Semi Major Axis" 
+                                   placeholder="e.g., 1.5" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="orbital_period">Orbital Period (days)</label>
+                            <input type="number" id="orbital_period" name="Orbital Period" 
+                                   placeholder="e.g., 500" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="approach_year">Approach Year</label>
+                            <input type="number" id="approach_year" name="approach_year" 
+                                   placeholder="e.g., 2025" min="1900" max="2100">
+                        </div>
+                        <div class="form-group">
+                            <label for="approach_month">Approach Month</label>
+                            <input type="number" id="approach_month" name="approach_month" 
+                                   placeholder="e.g., 6" min="1" max="12">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="jupiter_tisserand">Jupiter Tisserand Invariant</label>
+                            <input type="number" id="jupiter_tisserand" name="Jupiter Tisserand Invariant" 
+                                   placeholder="e.g., 3.5" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="orbit_uncertainty">Orbit Uncertainty</label>
+                            <input type="number" id="orbit_uncertainty" name="Orbit Uncertainity" 
+                                   placeholder="e.g., 2" step="0.01">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="predict-btn" id="predictBtn">
+                        🚀 Predict Hazard Level
+                    </button>
+                </form>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing asteroid data...</p>
+                </div>
+            </div>
+
+            <div class="result-section">
+                <h2>Prediction Results</h2>
+                <div id="resultContainer">
+                    <div class="result-card">
+                        <p style="color: #6c757d; font-size: 1.2em;">
+                            Enter asteroid data and click "Predict Hazard Level" to see results
+                        </p>
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h3>ℹ️ About This System</h3>
+                    <p>
+                        This machine learning system analyzes asteroid orbital parameters and physical characteristics 
+                        to predict potential hazard levels. The model uses features like velocity, miss distance, 
+                        orbital period, and other astronomical parameters to make predictions.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('predictionForm');
+        const predictBtn = document.getElementById('predictBtn');
+        const loading = document.getElementById('loading');
+        const resultContainer = document.getElementById('resultContainer');
+
+        // Sample data for quick testing
+        const sampleData = {
+            'Relative Velocity km per hr': 25000,
+            'Miss Dist.(Astronomical)': 0.05,
+            'Semi Major Axis': 1.5,
+            'Orbital Period': 500,
+            'approach_year': 2025,
+            'approach_month': 6,
+            'Jupiter Tisserand Invariant': 3.5,
+            'Orbit Uncertainity': 2
+        };
+
+        // Fill form with sample data
+        function fillSampleData() {
+            Object.keys(sampleData).forEach(key => {
+                const input = document.querySelector(`[name="${key}"]`);
+                if (input) {
+                    input.value = sampleData[key];
+                }
+            });
+        }
+
+        // Add sample data button
+        const sampleBtn = document.createElement('button');
+        sampleBtn.type = 'button';
+        sampleBtn.textContent = '📊 Fill Sample Data';
+        sampleBtn.style.cssText = `
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+        `;
+        sampleBtn.onclick = fillSampleData;
+        form.appendChild(sampleBtn);
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Show loading
+            predictBtn.disabled = true;
+            loading.style.display = 'block';
+            resultContainer.innerHTML = '';
+
+            try {
+                // Collect form data
+                const formData = new FormData(form);
+                const data = {};
+                
+                // Convert form data to object
+                for (let [key, value] of formData.entries()) {
+                    data[key] = parseFloat(value) || 0;
+                }
+
+                // Add default values for missing features
+                const defaultValues = {
+                    'Epoch Date Close Approach': 1000000000000,
+                    'Relative Velocity km per sec': data['Relative Velocity km per hr'] / 3600,
+                    'Miles per hour': data['Relative Velocity km per hr'] * 0.621371,
+                    'Miss Dist.(lunar)': data['Miss Dist.(Astronomical)'] * 384.4,
+                    'Miss Dist.(kilometers)': data['Miss Dist.(Astronomical)'] * 149597870.7,
+                    'Miss Dist.(miles)': data['Miss Dist.(Astronomical)'] * 92955807.3,
+                    'Epoch Osculation': 2458000.5,
+                    'Asc Node Longitude': 180,
+                    'Perihelion Arg': 180,
+                    'Aphelion Dist': data['Semi Major Axis'] * 2,
+                    'Perihelion Time': 2458000.5,
+                    'Mean Anomaly': 180,
+                    'Mean Motion': 360 / data['Orbital Period'],
+                    'approach_day': 15,
+                    'log_miss_distance': Math.log1p(data['Miss Dist.(Astronomical)']),
+                    'log_velocity': Math.log1p(data['Relative Velocity km per hr']),
+                    'log_semi_major': Math.log1p(data['Semi Major Axis'])
+                };
+
+                // Merge with default values
+                const finalData = { ...defaultValues, ...data };
+
+                // Make API request
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(finalData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    displayResult(result);
+                } else {
+                    displayError(result.error || 'Prediction failed');
+                }
+
+            } catch (error) {
+                displayError('Network error: ' + error.message);
+            } finally {
+                // Hide loading
+                predictBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+
+        function displayResult(result) {
+            const isHazardous = result.prediction;
+            const confidence = result.confidence;
+            
+            resultContainer.innerHTML = `
+                <div class="result-card">
+                    <div class="prediction-text ${isHazardous ? 'hazardous' : 'non-hazardous'}">
+                        ${isHazardous ? '⚠️ HAZARDOUS' : '✅ NON-HAZARDOUS'}
+                    </div>
+                    
+                    <div class="confidence-bar">
+                        <div class="confidence-fill ${isHazardous ? 'confidence-hazardous' : 'confidence-non-hazardous'}" 
+                             style="width: ${confidence}%"></div>
+                    </div>
+                    
+                    <p style="margin: 10px 0; font-size: 1.1em;">
+                        Confidence: <strong>${confidence}%</strong>
+                    </p>
+                    
+                    <div class="probability-details">
+                        <div class="probability-item">
+                            <h4>Hazardous Probability</h4>
+                            <div class="probability-value hazardous">${result.hazardous_probability}%</div>
+                        </div>
+                        <div class="probability-item">
+                            <h4>Non-Hazardous Probability</h4>
+                            <div class="probability-value non-hazardous">${result.non_hazardous_probability}%</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayError(message) {
+            resultContainer.innerHTML = `
+                <div class="error">
+                    <strong>Error:</strong> ${message}
+                </div>
+            `;
+        }
+
+        // Check API health on page load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch('/api/health');
+                const health = await response.json();
+                console.log('API Health:', health);
+            } catch (error) {
+                console.error('API Health Check Failed:', error);
+            }
+        });
+    </script>
+</body>
+</html>
